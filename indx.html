@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>ToolsHub — أدوات مجانية رائعة</title>
+  <meta name="description" content="أفضل موقع أدوات مجانية على الإطلاق: تحويل صور إلى PDF، مولّد QR، وضاغط صور. كل ذلك يعمل مباشرة من متصفحك.">
+  
+  <!-- مكتبات خارجية -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&display=swap">
+
+  <style>
+    :root{
+      --bg:#f2f6fa; --card:#fff; --accent:#0d6efd; --accent2:#6610f2; --text:#222;
+      --radius:14px;
+      font-family:"Cairo",sans-serif;
+    }
+    *{box-sizing:border-box}
+    body{margin:0; background:var(--bg); color:var(--text); line-height:1.5;}
+    header{
+      background:linear-gradient(135deg,var(--accent),var(--accent2));
+      color:#fff; text-align:center; padding:40px 20px;
+      border-radius:0 0 24px 24px; box-shadow:0 4px 20px rgba(0,0,0,0.2);
+    }
+    header h1{margin:0;font-size:2rem;font-weight:700}
+    header p{margin-top:10px;font-size:1.1rem;opacity:0.9}
+
+    main{max-width:1000px;margin:30px auto;padding:0 20px;display:grid;gap:20px}
+    .card{
+      background:var(--card); padding:20px; border-radius:var(--radius);
+      box-shadow:0 8px 24px rgba(0,0,0,0.08);
+      transition:transform 0.3s;
+    }
+    .card:hover{transform:translateY(-4px)}
+    h2{margin-top:0;font-size:1.3rem;color:var(--accent2)}
+    input[type="text"],input[type="number"],input[type="file"]{
+      width:100%;padding:12px;border:1px solid #ddd;border-radius:10px;margin:10px 0;font-size:1rem
+    }
+    button,a.btn{
+      background:var(--accent);color:#fff;border:none;padding:12px 18px;border-radius:12px;
+      cursor:pointer;font-weight:700;font-size:0.95rem;transition:background 0.3s;
+      text-decoration:none;display:inline-block;text-align:center
+    }
+    button:hover,a.btn:hover{background:var(--accent2)}
+    button:disabled{opacity:0.5;cursor:not-allowed}
+    .status{margin-top:10px;color:#444;font-size:0.9rem}
+    .row{display:flex;gap:10px;flex-wrap:wrap}
+    .qr-output{margin-top:12px;text-align:center}
+    .controls{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+    .controls label{font-size:0.9rem;display:flex;flex-direction-column}
+    footer{text-align:center;font-size:0.9rem;color:#555;padding:20px}
+    
+    /* إضافة تحسينات للتصميم */
+    .tool-section { margin-bottom: 30px; }
+    .success { color: #28a745; }
+    .error { color: #dc3545; }
+    .loading { color: #6c757d; }
+  </style>
+</head>
+
+<body>
+  <header>
+    <h1>✨ ToolsHub ✨</h1>
+    <p>أفضل موقع أدوات مجانية — تحويل صور إلى PDF • توليد QR • ضغط الصور</p>
+  </header>
+
+  <main>
+    <section class="card">
+      <h2>📑 1. تحويل صور إلى PDF</h2>
+      <p>ارفع صور (JPG/PNG) ثم حمّلها كملف PDF واحد.</p>
+      <input id="pdf-files" type="file" accept="image/*" multiple>
+      <div class="row">
+        <button id="make-pdf">إنشاء PDF</button>
+        <a id="download-pdf" class="btn" hidden>تحميل PDF</a>
+      </div>
+      <div id="pdf-status" class="status"></div>
+    </section>
+
+    <section class="card">
+      <h2>🔳 2. مولّد QR Code</h2>
+      <p>أدخل رابط أو نص، ثم انسخ أو حمّل رمز QR.</p>
+      <input id="qr-text" type="text" placeholder="ضع نص أو رابط هنا">
+      <div class="row">
+        <button id="gen-qr">إنشاء QR</button>
+        <button id="download-qr" disabled>تحميل QR</button>
+      </div>
+      <div id="qr-output" class="qr-output"></div>
+    </section>
+
+    <section class="card">
+      <h2>🖼️ 3. ضغط / تصغير صورة</h2>
+      <p>اختر صورة لتقليل حجمها مع التحكم بالجودة.</p>
+      <input id="compress-file" type="file" accept="image/*">
+      <div class="controls">
+        <label>العرض الأقصى (px)
+          <input id="max-width" type="number" min="100" value="1200">
+        </label>
+        <label>الجودة (0.1 - 1)
+          <input id="quality" type="number" step="0.1" min="0.1" max="1" value="0.8">
+        </label>
+      </div>
+      <div class="row">
+        <button id="compress-btn">ضغط وحفظ</button>
+      </div>
+      <div id="compress-status" class="status"></div>
+    </section>
+  </main>
+
+  <footer>
+    <p>© 2025 ToolsHub — جميع الحقوق محفوظة | موقع مجاني يعمل على المتصفح</p>
+  </footer>
+
+  <script>
+  document.addEventListener('DOMContentLoaded', () => {
+    // --- Image -> PDF ---
+    const pdfInput = document.getElementById('pdf-files');
+    const makePdfBtn = document.getElementById('make-pdf');
+    const downloadPdfLink = document.getElementById('download-pdf');
+    const pdfStatus = document.getElementById('pdf-status');
+
+    makePdfBtn.addEventListener('click', async () => {
+      const files = pdfInput.files;
+      if (!files.length) { 
+        pdfStatus.textContent = 'اختر صور أولاً.';
+        pdfStatus.className = 'status error';
+        return; 
+      }
+      
+      pdfStatus.textContent = 'جاري إنشاء PDF...';
+      pdfStatus.className = 'status loading';
+      
+      try {
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF({ unit: 'px', format: 'a4' });
+        
+        for (let i = 0; i < files.length; i++) {
+          const file = files[i];
+          const imgData = await readFileAsDataURL(file);
+          const img = await createImage(imgData);
+          
+          // التحقق من دعم تنسيق الصورة
+          if (!['image/jpeg', 'image/png', 'image/jpg'].includes(file.type.toLowerCase())) {
+            throw new Error('نوع الملف غير مدعوم. يرجى اختيار صورة بصيغة JPG أو PNG.');
+          }
+          
+          const pageW = doc.internal.pageSize.getWidth();
+          const pageH = doc.internal.pageSize.getHeight();
+          const ratio = Math.min(pageW / img.width, pageH / img.height);
+          const w = img.width * ratio, h = img.height * ratio;
+          const x = (pageW - w) / 2, y = (pageH - h) / 2;
+          
+          if (i > 0) doc.addPage();
+          doc.addImage(imgData, 'JPEG', x, y, w, h);
+        }
+        
+        const blob = doc.output('blob');
+        const url = URL.createObjectURL(blob);
+        downloadPdfLink.href = url;
+        downloadPdfLink.download = 'images.pdf';
+        downloadPdfLink.hidden = false;
+        pdfStatus.textContent = '✅ تم إنشاء الملف!';
+        pdfStatus.className = 'status success';
+      } catch(e) { 
+        pdfStatus.textContent = 'خطأ: ' + e.message; 
+        pdfStatus.className = 'status error';
+      }
+    });
+
+    // --- QR Code ---
+    const qrText = document.getElementById('qr-text');
+    const genQrBtn = document.getElementById('gen-qr');
+    const qrOutput = document.getElementById('qr-output');
+    const downloadQrBtn = document.getElementById('download-qr');
+
+    genQrBtn.addEventListener('click', () => {
+      const text = qrText.value.trim();
+      qrOutput.innerHTML = '';
+      
+      if (!text) { 
+        qrOutput.textContent = 'أدخل نصاً أو رابطاً.'; 
+        qrOutput.className = 'qr-output error';
+        downloadQrBtn.disabled = true; 
+        return; 
+      }
+      
+      const qrDiv = document.createElement('div');
+      try {
+        new QRCode(qrDiv, { 
+          text, 
+          width: 200, 
+          height: 200,
+          colorDark: "#000000",
+          colorLight: "#ffffff",
+          correctLevel: QRCode.CorrectLevel.H
+        });
+        
+        qrOutput.appendChild(qrDiv);
+        qrOutput.className = 'qr-output';
+        
+        setTimeout(() => {
+          const img = qrDiv.querySelector('img') || qrDiv.querySelector('canvas');
+          if (!img) { 
+            downloadQrBtn.disabled = true; 
+            return; 
+          }
+          
+          downloadQrBtn.disabled = false;
+          downloadQrBtn.onclick = () => {
+            let data;
+            if (img.tagName === 'IMG') {
+              data = img.src;
+            } else {
+              data = img.toDataURL('image/png');
+            }
+            downloadDataURL(data, 'qrcode.png');
+          };
+        }, 300);
+      } catch(e) {
+        qrOutput.textContent = 'خطأ في إنشاء QR Code: ' + e.message;
+        qrOutput.className = 'qr-output error';
+      }
+    });
+
+    // --- Image Compressor ---
+    const compressFile = document.getElementById('compress-file');
+    const compressBtn = document.getElementById('compress-btn');
+    const maxWidthInput = document.getElementById('max-width');
+    const qualityInput = document.getElementById('quality');
+    const compressStatus = document.getElementById('compress-status');
+
+    compressBtn.addEventListener('click', async () => {
+      const file = compressFile.files[0];
+      if (!file) { 
+        compressStatus.textContent = 'اختر صورة أولاً.'; 
+        compressStatus.className = 'status error';
+        return; 
+      }
+      
+      compressStatus.textContent = '⏳ جاري الضغط...';
+      compressStatus.className = 'status loading';
+      
+      try {
+        const maxW = parseInt(maxWidthInput.value) || 1200;
+        const quality = parseFloat(qualityInput.value) || 0.8;
+        
+        // التحقق من القيم المدخلة
+        if (maxW < 100) {
+          throw new Error('العرض الأقصى يجب أن يكون 100 بكسل على الأقل.');
+        }
+        
+        if (quality < 0.1 || quality > 1) {
+          throw new Error('الجودة يجب أن تكون بين 0.1 و 1.');
+        }
+        
+        const dataUrl = await readFileAsDataURL(file);
+        const img = await createImage(dataUrl);
+        
+        let targetW = img.width, targetH = img.height;
+        if (img.width > maxW) {
+          targetW = maxW; 
+          targetH = Math.round(img.height * (maxW / img.width));
+        }
+        
+        const canvas = document.createElement('canvas');
+        canvas.width = targetW; 
+        canvas.height = targetH;
+        
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, targetW, targetH);
+        
+        canvas.toBlob(blob => {
+          if(!blob) {
+            compressStatus.textContent = 'فشل الضغط.';
+            compressStatus.className = 'status error';
+            return;
+          }
+          
+          const before = file.size, after = blob.size;
+          const saved = ((before - after) / before * 100).toFixed(1);
+          
+          compressStatus.innerHTML = `تم: قبل ${formatBytes(before)} — بعد ${formatBytes(after)} (وفرت ${saved}%) <br><a class="btn" href="${URL.createObjectURL(blob)}" download="compressed.jpg">تحميل</a>`;
+          compressStatus.className = 'status success';
+        }, 'image/jpeg', quality);
+      } catch(e) { 
+        compressStatus.textContent = 'خطأ: ' + e.message; 
+        compressStatus.className = 'status error';
+      }
+    });
+
+    // --- Helpers ---
+    function readFileAsDataURL(file) {
+      return new Promise((res, rej) => {
+        const r = new FileReader();
+        r.onload = () => res(r.result); 
+        r.onerror = rej; 
+        r.readAsDataURL(file);
+      });
+    }
+    
+    function createImage(dataUrl) {
+      return new Promise((res, rej) => {
+        const img = new Image();
+        img.onload = () => res(img); 
+        img.onerror = rej; 
+        img.src = dataUrl;
+      });
+    }
+    
+    function formatBytes(bytes) {
+      if(bytes === 0) return '0B'; 
+      const k = 1024; 
+      const i = Math.floor(Math.log(bytes) / Math.log(k));
+      return (bytes / Math.pow(k, i)).toFixed(1) + ' ' + ['B','KB','MB','GB'][i];
+    }
+    
+    function downloadDataURL(dataUrl, filename) {
+      const a = document.createElement('a');
+      a.href = dataUrl;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    }
+    
+    // إضافة التحقق من صحة المدخلات في الوقت الفعلي
+    maxWidthInput.addEventListener('input', function() {
+      if (this.value < 100) this.value = 100;
+    });
+    
+    qualityInput.addEventListener('input', function() {
+      if (this.value < 0.1) this.value = 0.1;
+      if (this.value > 1) this.value = 1;
+    });
+  });
+  </script>
+</body>
+</html>
